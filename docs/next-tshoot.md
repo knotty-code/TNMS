@@ -266,3 +266,56 @@ Next single test:
 - TNMS Administration Manual: §2.5.7.2 **LDAP Authentication**, §3.6 **Log Administration** (use the manual matching the installed release).
 
 **Exit criterion:** a repeatable root cause demonstrated by (a) the exact failing setting or LDAP operation, (b) a single corrective change, and (c) successful TNMS LDAP authentication and correct policy assignment, with sanitized logs documenting each result.
+
+## 11. Lab results, 22 Dec 2026 UTC
+
+TNMS 9.1.1.385.0 on the lab VM. LDAP settings were entered in the desktop client (**Administration → System Preferences → Security Settings → LDAP Authentication Settings**). `auth.global.starbase.io` resolved on that VM to `127.0.0.1`, and TCP 389 there was forwarded to the lab OpenLDAP. Passwords are omitted.
+
+### 11.1 Customer values, save rejected
+
+The page was filled with the section 2 values, including Search Account DN `ftndev_tnms_ldap_bind_svc`, User Search filter `People`, and User identifying attribute `uid=%u`. Apply produced the customer popup: **LDAP Authentication Settings: The current LDAP settings are invalid. Check Security Log for details. (1 failed).**
+
+OpenLDAP saw the attempt and did not search. The bind name was the short account string.
+
+```
+conn=1022 fd=12 ACCEPT from IP=172.20.0.1:38282 (IP=0.0.0.0:389)
+conn=1022 op=0 do_bind: invalid dn (ftndev_tnms_ldap_bind_svc)
+conn=1022 op=0 RESULT tag=97 err=34 text=invalid DN
+conn=1022 fd=12 closed (connection lost)
+```
+
+Result **34** is invalid DN. `172.20.0.1` is the Docker host address of the forwarded connection from the TNMS VM.
+
+### 11.2 Three fields changed together, save accepted
+
+These three fields were changed in one edit. The other section 2 values were left as entered.
+
+| Field | Changed to |
+| --- | --- |
+| Search Account DN | `uid=ftndev_tnms_ldap_bind_svc,ou=People,dc=starbase,dc=io` |
+| User Search filter | `(objectClass=inetOrgPerson)` |
+| User identifying attribute | `uid` |
+
+TNMS showed a green box. OpenLDAP then recorded a successful bind, a user search, and a group search. The same pair of searches repeated. One connection in the middle still sent the short name and failed again.
+
+```
+conn=1025 op=0 BIND dn="uid=ftndev_tnms_ldap_bind_svc,ou=People,dc=starbase,dc=io" method=128
+conn=1025 op=0 RESULT tag=97 err=0 text=
+conn=1025 op=1 SRCH base="ou=People,dc=starbase,dc=io" scope=1 deref=3 filter="(objectClass=inetOrgPerson)"
+conn=1025 op=1 SRCH attr=uid
+conn=1025 op=1 SEARCH RESULT tag=101 err=4 nentries=1 text=
+
+conn=1026 op=0 BIND dn="uid=ftndev_tnms_ldap_bind_svc,ou=People,dc=starbase,dc=io" method=128
+conn=1026 op=0 RESULT tag=97 err=0 text=
+conn=1026 op=1 SRCH base="ou=groups,ou=ftndev,ou=environments,dc=starbase,dc=io" scope=1 deref=3 filter="(objectClass=groupOfNames)"
+conn=1026 op=1 SRCH attr=cn
+conn=1026 op=1 SEARCH RESULT tag=101 err=0 nentries=2 text=
+
+conn=1027 op=0 do_bind: invalid dn (ftndev_tnms_ldap_bind_svc)
+conn=1027 op=0 RESULT tag=97 err=34 text=invalid DN
+conn=1027 fd=12 closed (connection lost)
+```
+
+Result **4** on the user search is size limit exceeded. Three `inetOrgPerson` entries match, and TNMS stopped after one. The group filter arrived already parenthesized, and the save check requested group `cn` only. It did not read `member` or `memberOf`.
+
+Because the DN, the user filter, and the user attribute changed together, this save does not show which one of those three the green box required. Login as `tnmsadmin`, and whether `memberOf` maps that user to `fbn-tnms-admins`, is still untested.
