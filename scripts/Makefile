@@ -51,8 +51,8 @@ WIZARD_NAME=install-tnms-wizard.sh
 PROPS_NAME=tnms-install.properties.in
 ZIPS=(
   LINUX.X64_193000_db_home_and_patches.zip
-  TNMS_LUX_R9.1.0.593.0_1904_Prerequisites.zip
-  TNMS_LUX_R9.1.0.593.0_1904.zip
+  TNMS_LUX_R9.1.1.385.0_1904_Prerequisites.zip
+  TNMS_LUX_R9.1.1.385.0_1904.zip
 )
 ORACLE_ZIPS=(
   LINUX.X64_193000_db_home.zip
@@ -668,9 +668,9 @@ do_unpack() {
   echo "unpack: unzip Oracle media"
   unzip -o "$$MEDIA/LINUX.X64_193000_db_home_and_patches.zip" -d /opt/oracle/oramedia
   echo "unpack: unzip prerequisites"
-  unzip -o "$$MEDIA/TNMS_LUX_R9.1.0.593.0_1904_Prerequisites.zip" -d /opt/tnms-install/prereq
+  unzip -o "$$MEDIA/TNMS_LUX_R9.1.1.385.0_1904_Prerequisites.zip" -d /opt/tnms-install/prereq
   echo "unpack: unzip TNMS"
-  unzip -o "$$MEDIA/TNMS_LUX_R9.1.0.593.0_1904.zip" -d /opt/tnms-install/installer
+  unzip -o "$$MEDIA/TNMS_LUX_R9.1.1.385.0_1904.zip" -d /opt/tnms-install/installer
   find /opt/tnms-install/prereq/TNMS_Prerequisites/Oracle -type d -exec chmod 755 {} \;
   find /opt/tnms-install/prereq/TNMS_Prerequisites/Oracle -type f -exec chmod 644 {} \;
   find /opt/tnms-install/prereq/TNMS_Prerequisites/Oracle -name '*.sh' -exec chmod 755 {} \;

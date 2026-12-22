@@ -1,3 +1,7 @@
 # Vendor install archives. Multi-gigabyte; keep them out of git.
 /resources/
+/files/*.zip
 *.pem
+
+# VM access key and anything else placed beside it.
+/server/
